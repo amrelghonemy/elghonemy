@@ -8,6 +8,11 @@
   "plugins": {
     "Geolocation": {
       "requestPermissions": true
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
     }
   }
 }

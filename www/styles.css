@@ -74,10 +74,13 @@ button{cursor:pointer}
 /* ===== Header: شريط حبر غامق بختم ===== */
 .app-header{
   position:fixed; inset-inline:0; top:0; z-index:1000;
-  height:var(--header-h);
+  height:calc(var(--header-h) + env(safe-area-inset-top, 0px));
   background:var(--header-bg); color:var(--header-ink);
   display:flex; align-items:center; gap:12px;
-  padding:0 16px;
+  padding-top:env(safe-area-inset-top, 0px);
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-bottom:0;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
   border-bottom:3px solid var(--accent);
 }
 .header-text{flex:1; min-width:0}
@@ -109,7 +112,7 @@ button{cursor:pointer}
 /* ===== Layout ===== */
 .app-main{
   max-width:560px; margin:0 auto;
-  padding:calc(var(--header-h) + 18px) 16px 20px;
+  padding:calc(var(--header-h) + env(safe-area-inset-top, 0px) + 18px) 16px 20px;
   min-height:100vh;
 }
 .page-title{font-family:'Cairo',sans-serif;font-size:24px;font-weight:700;margin:4px 2px 14px}
