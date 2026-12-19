@@ -39,20 +39,32 @@ jobs:
       - name: Sync web assets into Android project
         run: bunx cap sync android
 
-      - name: Build debug APK + release AAB (unsigned)
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::KEYSTORE_BASE64 secret is missing"; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/elghonemy-release.jks"
+
+      - name: Build signed release APK + release AAB
         working-directory: android
+        env:
+          RELEASE_STORE_FILE: ${{ runner.temp }}/elghonemy-release.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease --no-daemon
+          ./gradlew assembleRelease bundleRelease --no-daemon
 
-      - name: Upload debug APK
+      - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: elghonemy-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: elghonemy-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
 
-      - name: Upload release AAB (unsigned - needs signing for Play Store)
+      - name: Upload signed release AAB (for Google Play)
         uses: actions/upload-artifact@v4
         with:
-          name: elghonemy-release-aab-unsigned
+          name: elghonemy-release-aab
           path: android/app/build/outputs/bundle/release/*.aab
