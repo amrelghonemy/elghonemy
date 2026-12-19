@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الغنيمي — تنظيم توزيع المساعدات</title>
 <meta name="description" content="تطبيق موبايل لتنظيم توزيع المساعدات على الأسر">
-<meta name="theme-color" content="#0b2447">
+<meta name="theme-color" content="#065a8a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="الغنيمي">
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -31,6 +31,7 @@
   <span class="header-stamp" aria-hidden="true">
     <svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2.5a5.5 5.5 0 0 1 5.5 5.5c0 3.9-5.5 9.5-5.5 9.5S6.5 11.9 6.5 8A5.5 5.5 0 0 1 12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="8" r="2.3" fill="currentColor"/><path d="M4 20.5h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
   </span>
+  <svg class="header-wave" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7 Q 19 1 37 7 T 75 7 T 112 7 T 150 7 T 187 7 T 225 7 T 262 7 T 300 7 V12 H0 Z"/></svg>
 </header>
 
 <main id="app" class="app-main" aria-live="polite"></main>
@@ -58,6 +59,7 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="demo-seed.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

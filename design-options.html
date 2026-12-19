@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الغنيمي — 10 اتجاهات تصميم للاختيار</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;background:#14181f;color:#eef2f7;padding:28px 18px 48px}
+  h1{font-family:'Amiri',serif;font-size:30px;text-align:center;margin-bottom:6px}
+  .sub{text-align:center;color:#9fb0c3;margin-bottom:26px;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:30px;max-width:1280px;margin:0 auto}
+
+  .option{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .caption{text-align:center;max-width:320px}
+  .caption .num{display:inline-block;background:#2b3442;color:#fff;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;margin-bottom:6px}
+  .caption h2{font-size:19px;margin-bottom:4px}
+  .caption p{color:#9fb0c3;font-size:13.5px;line-height:1.7}
+
+  /* ===== هيكل الموبايل المشترك ===== */
+  .phone{width:300px;background:#0a0a0c;border-radius:40px;padding:11px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+  .screen{background:var(--bg);color:var(--ink);border-radius:31px;overflow:hidden;height:560px;display:flex;flex-direction:column;position:relative;font-family:var(--body,'IBM Plex Sans Arabic',sans-serif)}
+  .scr-head{background:var(--hdr);color:var(--hdrInk);padding:20px 18px 16px;display:flex;align-items:flex-end;justify-content:space-between}
+  .scr-head .app{font-family:var(--disp,'Amiri',serif);font-size:23px;font-weight:700;line-height:1.25}
+  .scr-head .sec{font-size:12.5px;opacity:.8}
+  .stamp{width:36px;height:36px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accentInk);font-family:var(--disp,'Amiri',serif);font-weight:700;font-size:17px;transform:rotate(-3deg)}
+  .scr-body{padding:16px 14px;flex:1;background-image:var(--tex,none)}
+  .search{background:var(--card);color:var(--muted);border:1.5px solid var(--line);border-radius:var(--r-pill);padding:11px 14px;font-size:13.5px;margin-bottom:14px;box-shadow:var(--sh,none)}
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-card);padding:14px;margin-bottom:12px;box-shadow:var(--sh,none);position:relative}
+  .fam{display:flex;gap:12px;align-items:center}
+  .avatar{width:48px;height:48px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:var(--accentSoft);color:var(--accent);border:2px solid var(--accent);border-radius:var(--r-av);font-family:var(--disp,'Amiri',serif);font-size:23px;font-weight:700;transform:var(--av-rot,none)}
+  .t1{font-family:var(--disp,'Amiri',serif);font-size:18px;font-weight:700;line-height:1.4}
+  .t2{color:var(--muted);font-size:13px}
+  .aid-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .chip{background:var(--chipBg);color:var(--chipInk);border:1.5px dashed var(--chipInk);font-size:12px;font-weight:700;padding:2px 12px;border-radius:var(--r-chip);transform:rotate(-2deg)}
+  .amt{font-size:21px;font-weight:800;color:var(--accent)}
+  .date{color:var(--muted);font-size:12.5px}
+  .perf{border-top:2px dashed var(--line2);margin:12px -14px 0;padding:10px 14px 2px;display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+  .perf b{color:var(--ink)}
+  .cta{margin-top:auto;background:var(--accent);color:var(--accentInk);text-align:center;font-weight:800;font-size:15.5px;padding:13px;border-radius:var(--r-btn);box-shadow:var(--sh-btn,none);border:1.5px solid var(--inkB,var(--accent))}
+  .nav{display:flex;background:var(--hdr);color:var(--hdrInk);padding:10px 8px calc(12px + 2px)}
+  .nav div{flex:1;text-align:center;font-size:13.5px;font-weight:700;opacity:.65;padding:8px 4px;border-radius:var(--r-pill)}
+  .nav .on{opacity:1;background:var(--accent);color:var(--accentInk)}
+
+  /* ===== 01 Navy Ledger ===== */
+  .d1{--bg:#edf1f7;--card:#ffffff;--ink:#0e2238;--muted:#43597a;--accent:#1d4ed8;--accentInk:#fff;--accentSoft:#dbe7fa;--hdr:#0b2447;--hdrInk:#edf3fb;--line:#cbd8e8;--line2:#8fa8c4;--chipBg:#d9f0ec;--chipInk:#0f766e;--r-card:6px 22px 10px 10px;--r-av:6px 22px 6px 6px;--r-chip:6px 22px 6px 6px;--r-pill:999px;--r-btn:8px;--sh:4px 4px 0 rgba(11,36,71,.16);--sh-btn:3px 3px 0 rgba(11,36,71,.85);--av-rot:rotate(-2deg)}
+  /* ===== 02 Desert Sand ===== */
+  .d2{--bg:#f5efe3;--card:#fffdf6;--ink:#33241a;--muted:#7d6650;--accent:#b4542a;--accentInk:#fff8ee;--accentSoft:#f3ddc8;--hdr:#3b2a1d;--hdrInk:#f5efe3;--line:#ddcbaa;--line2:#b4542a;--chipBg:#e9efd8;--chipInk:#5f6f2e;--r-card:14px 14px 14px 4px;--r-av:50%;--r-chip:999px;--r-pill:999px;--r-btn:14px;--tex:radial-gradient(#e7dbc3 1px,transparent 1.4px);--sh:0 3px 0 rgba(59,42,29,.15);--disp:'Amiri',serif}
+  /* ===== 03 Mint Teal Clinic ===== */
+  .d3{--bg:#eef7f5;--card:#ffffff;--ink:#123332;--muted:#5b7a76;--accent:#0e7a6b;--accentInk:#ffffff;--accentSoft:#d9efe9;--hdr:#ffffff;--hdrInk:#123332;--line:#cfe5df;--line2:#0e7a6b;--chipBg:#d9efe9;--chipInk:#0e7a6b;--r-card:22px;--r-av:50%;--r-chip:999px;--r-pill:999px;--r-btn:999px}
+  .d3 .scr-head{border-bottom:1.5px solid var(--line)}
+  .d3 .stamp{border-radius:50%}
+  /* ===== 04 Charcoal + Lime ===== */
+  .d4{--bg:#171a1f;--card:#22262e;--ink:#f2f5f0;--muted:#9aa3ad;--accent:#b7e332;--accentInk:#141a05;--accentSoft:#2c3319;--hdr:#101216;--hdrInk:#f2f5f0;--line:#333a44;--line2:#b7e332;--chipBg:#2c3319;--chipInk:#b7e332;--r-card:3px;--r-av:3px;--r-chip:3px;--r-pill:3px;--r-btn:3px;--disp:'Cairo',sans-serif;--body:'Cairo',sans-serif}
+  .d4 .chip{border-style:solid}
+  .d4 .stamp{transform:none;font-family:'Cairo',sans-serif}
+  .d4 .avatar{transform:none;font-family:'Cairo',sans-serif}
+  /* ===== 05 Royal Violet + Gold ===== */
+  .d5{--bg:#f4f1fa;--card:#fffef9;--ink:#2c2145;--muted:#75648f;--accent:#5b3a99;--accentInk:#fdf8ec;--accentSoft:#e9e1f7;--hdr:#3b2a63;--hdrInk:#f7efda;--line:#c9a24b;--line2:#c9a24b;--chipBg:#faf0d7;--chipInk:#8a6d1f;--r-card:10px;--r-av:10px;--r-chip:10px;--r-pill:999px;--r-btn:10px;--disp:'Amiri',serif}
+  .d5 .card{border-style:double;border-width:3px}
+  .d5 .stamp{background:#c9a24b;color:#3b2a63;border-radius:10px;transform:rotate(2deg)}
+  /* ===== 06 Rose Blossom ===== */
+  .d6{--bg:#fdf0f2;--card:#ffffff;--ink:#4a2230;--muted:#97707e;--accent:#c2436b;--accentInk:#ffffff;--accentSoft:#fbe0e9;--hdr:#c2436b;--hdrInk:#fff5f8;--line:#f3cfdb;--line2:#e8a7bd;--chipBg:#fbe0e9;--chipInk:#a13356;--r-card:60px 60px 18px 18px;--r-av:50% 50% 50% 8px;--r-chip:999px;--r-pill:999px;--r-btn:999px}
+  .d6 .scr-head{border-radius:0}
+  /* ===== 07 Forest Earth ===== */
+  .d7{--bg:#f0f3e9;--card:#fffef7;--ink:#1e3325;--muted:#6b7d63;--accent:#2e6b45;--accentInk:#f4f9ee;--accentSoft:#dcead9;--hdr:#1e4634;--hdrInk:#eef5e6;--line:#c9d8bd;--line2:#8fb996;--chipBg:#dcead9;--chipInk:#2e6b45;--r-card:26px 26px 26px 6px;--r-av:60% 40% 55% 45%;--r-chip:999px;--r-pill:999px;--r-btn:18px}
+  /* ===== 08 Sunset Coral (playful) ===== */
+  .d8{--bg:#fff6ef;--card:#ffffff;--ink:#252347;--muted:#7a7396;--accent:#ff6b4a;--accentInk:#ffffff;--accentSoft:#ffe3d9;--hdr:#252347;--hdrInk:#fff6ef;--line:#ffd9c9;--line2:#ffb59e;--chipBg:#d9f5e7;--chipInk:#0d7a55;--r-card:24px;--r-av:18px;--r-chip:999px;--r-pill:999px;--r-btn:999px;--disp:'Cairo',sans-serif;--body:'Cairo',sans-serif}
+  .d8 .stamp{border-radius:18px;transform:rotate(3deg);font-family:'Cairo',sans-serif}
+  /* ===== 09 Mono Ink Editorial ===== */
+  .d9{--bg:#ffffff;--card:#ffffff;--ink:#111111;--muted:#6b6b6b;--accent:#111111;--accentInk:#ffffff;--accentSoft:#ededed;--hdr:#ffffff;--hdrInk:#111111;--line:#111111;--line2:#111111;--chipBg:#ffffff;--chipInk:#c1271b;--r-card:0px;--r-av:0px;--r-chip:0px;--r-pill:0px;--r-btn:0px;--disp:'Amiri',serif}
+  .d9 .screen{border:3px solid #111}
+  .d9 .scr-head{border-bottom:3px solid #111}
+  .d9 .nav{border-top:3px solid #111;background:#fff;color:#111}
+  .d9 .nav .on{background:#111;color:#fff}
+  .d9 .stamp{background:#c1271b;color:#fff;transform:none}
+  .d9 .card{box-shadow:none}
+  /* ===== 10 Sky Cloud ===== */
+  .d10{--bg:#e8f4fe;--card:#ffffff;--ink:#14344d;--muted:#5f7f9c;--accent:#2196f3;--accentInk:#ffffff;--accentSoft:#d8ecfd;--hdr:#2196f3;--hdrInk:#ffffff;--line:#bfe0fa;--line2:#8ec9f8;--chipBg:#d9f5e7;--chipInk:#0d7a55;--r-card:28px;--r-av:50%;--r-chip:999px;--r-pill:999px;--r-btn:999px;--disp:'Cairo',sans-serif;--body:'Cairo',sans-serif}
+  .d10 .stamp{border-radius:50%;font-family:'Cairo',sans-serif;transform:none}
+</style>
+</head>
+<body>
+<h1>الغنيمي — اختر التصميم</h1>
+<p class="sub">١٠ اتجاهات مختلفة لنفس شاشة التطبيق (الأسر + مساعدة). قولي الرقم اللي عجبك وأنا هنفّذه على التطبيق كله.</p>
+<div class="grid" id="grid"></div>
+<script>
+var designs = [
+  {cls:'d1', name:'01 · Navy Ledger', desc:'كحلي عميق + أزرق ملكي، ختم مائل وتذكرة مثقوبة — التصميم الحالي.'},
+  {cls:'d2', name:'02 · Desert Sand', desc:'رملي دافئ + طيني محروق وزيتوني، إحساس دفتر ورقي قديم.'},
+  {cls:'d3', name:'03 · Mint Teal Clinic', desc:'أبيض ونعناعي هادئ بحواف دائرية — نظيف ومريح، طابع رعاية صحية.'},
+  {cls:'d4', name:'04 · Charcoal + Lime', desc:'جرافيت غامق ولموني نيون بزوايا حادة — عصري وجريء.'},
+  {cls:'d5', name:'05 · Royal Violet + Gold', desc:'بنفسجي ملكي وذهبي بحدود مزدوجة — فخم ورسمي.'},
+  {cls:'d6', name:'06 · Rose Blossom', desc:'وردي ناعم بعناقيد مقوّسة — دافئ وودود بلمسة خيرية.'},
+  {cls:'d7', name:'07 · Forest Earth', desc:'أخضر غابي وكريمي بزوايا عضوية — طبيعي وهادئ.'},
+  {cls:'d8', name:'08 · Sunset Coral', desc:'مرجاني مرح بهيدر كحلي — شبابي وحيوي وملفت.'},
+  {cls:'d9', name:'09 · Mono Ink Editorial', desc:'أبيض وأسود تحريري صارم بختم أحمر وحيد — جريدة ورقية.'},
+  {cls:'d10', name:'10 · Sky Cloud', desc:'سماوي فاتح بحواف سحابية دائرية — خفيف وودود.'}
+];
+function phone(cls){
+  return '<div class="phone"><div class="screen '+cls+'">' +
+    '<div class="scr-head"><div><div class="app">الغنيمي</div><div class="sec">الأسر</div></div><div class="stamp">غ</div></div>' +
+    '<div class="scr-body">' +
+      '<div class="search">ابحث بالاسم أو العنوان أو رقم التليفون</div>' +
+      '<div class="card fam"><div class="avatar">أ</div><div><div class="t1">أسرة الاختبار</div><div class="t2">شارع الاختبار ١٢ · ليها موقع على الخريطة</div><div class="t2">المساعدات: 3</div></div></div>' +
+      '<div class="card"><div class="aid-top"><span class="t1">فلوس</span><span class="chip">فلوس</span></div>' +
+      '<div class="amt">150 ج.م</div><div class="date">١٩ ديسمبر ٢٠٢٦</div>' +
+      '<div class="perf"><span>نوع المساعدة</span><b>فلوس · 150 ج.م</b></div></div>' +
+      '<div class="cta">+ تسجيل مساعدة</div>' +
+    '</div>' +
+    '<div class="nav"><div class="on">الأسر</div><div>المساعدات</div></div>' +
+  '</div></div>';
+}
+document.getElementById('grid').innerHTML = designs.map(function(d){
+  return '<div class="option">' + phone(d.cls) +
+    '<div class="caption"><span class="num">اختيار رقم ' + d.name.split(' ')[0] + '</span><h2>' + d.name + '</h2><p>' + d.desc + '</p></div></div>';
+}).join('');
+</script>
+</body>
+</html>

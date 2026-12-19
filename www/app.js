@@ -2,6 +2,8 @@
 /* الغنيمي — تطبيق تنظيم توزيع المساعدات. البيانات في localStorage فقط. */
 
 var STORAGE_KEY = 'elghonemy-data-v1';
+var DEMO_SEED_KEY = 'elghonemy-demo-seeded-v1';
+var DEMO_SEED_ENABLED = true; // بيانات تجريبية مؤقتة أول مرة فقط — خليها false أو امسح demo-seed.js لإزالتها
 var PHONE_SUGGESTIONS = ['المحفظة', 'كاش', 'صاحب البيت', 'الزوجة', 'الابن', 'الأخ', 'الجار', 'أخرى'];
 var MAX_PHONES = 3;
 var DEFAULT_CENTER = [30.0444, 31.2357]; // القاهرة كمركز افتراضي للخريطة
@@ -33,7 +35,16 @@ function avatarLetter(name) {
 function loadData() {
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { families: [], aids: [] };
+    if (!raw) {
+      // أول تشغيل: بيانات تجريبية مؤقتة لو مفعّلة ومفيش بيانات سابقة
+      if (DEMO_SEED_ENABLED && window.ELGHONEMY_DEMO && !localStorage.getItem(DEMO_SEED_KEY)) {
+        var demo = JSON.parse(JSON.stringify(window.ELGHONEMY_DEMO));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
+        localStorage.setItem(DEMO_SEED_KEY, '1');
+        return demo;
+      }
+      return { families: [], aids: [] };
+    }
     var parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.families) || !Array.isArray(parsed.aids)) {
       return { families: [], aids: [] };
@@ -120,6 +131,9 @@ function sortedFamilies() {
   return state.data.families.slice().sort(function (a, b) {
     return String(a.name).localeCompare(String(b.name), 'ar');
   });
+}
+function hasMonthlyAid(family) {
+  return !!(family && family.monthlyAid != null && isFinite(Number(family.monthlyAid)) && Number(family.monthlyAid) > 0);
 }
 function aidSummary(aid) {
   if (aid.type === 'money') return formatMoney(aid.amount);
@@ -246,6 +260,9 @@ function renderFamilies() {
         '<span class="item-title" style="display:block">' + esc(f.name) + '</span>' +
         '<span class="item-sub" style="display:block">' + esc(f.address || 'من غير عنوان مكتوب') + locationNote + '</span>' +
         '<span class="item-sub" style="display:block">المساعدات: ' + aidsCount + '</span>' +
+        (hasMonthlyAid(f)
+          ? '<span class="monthly-tag">مساعدة شهرية: ' + esc(formatMoney(f.monthlyAid)) + '</span>'
+          : '<span class="monthly-tag none">بدون مساعدة شهرية</span>') +
         '</span><span class="chev" aria-hidden="true">‹</span></span></button>';
     });
   }
@@ -310,6 +327,19 @@ function renderFamilyForm() {
       '<div class="field">' +
         '<label for="fAddress">العنوان المكتوب</label>' +
         '<input class="input" id="fAddress" type="text" placeholder="اكتب العنوان كما هو معروف للناس" value="' + esc(editing ? (editing.address || '') : '') + '">' +
+      '</div>' +
+      '<div class="field">' +
+        '<label>مساعدة شهرية</label>' +
+        '<div class="type-seg type-seg-2" id="monthlySeg" role="radiogroup" aria-label="مساعدة شهرية">' +
+          '<button type="button" data-monthly="no" class="' + (editing && hasMonthlyAid(editing) ? '' : 'selected') + '" role="radio" aria-checked="' + (editing && hasMonthlyAid(editing) ? 'false' : 'true') + '">بدون</button>' +
+          '<button type="button" data-monthly="yes" class="' + (editing && hasMonthlyAid(editing) ? 'selected' : '') + '" role="radio" aria-checked="' + (editing && hasMonthlyAid(editing) ? 'true' : 'false') + '">بمبلغ شهري</button>' +
+        '</div>' +
+        '<div id="monthlyAmountWrap"' + (editing && hasMonthlyAid(editing) ? '' : ' hidden') + '>' +
+          '<label for="fMonthly" style="margin-top:10px">المبلغ الشهري (بالجنيه) <span class="required-star">*</span></label>' +
+          '<input class="input" id="fMonthly" type="number" inputmode="decimal" min="0" step="any" dir="ltr" placeholder="مثال: 300" value="' + esc(editing && hasMonthlyAid(editing) ? editing.monthlyAid : '') + '">' +
+          '<p class="error" id="errMonthly">اكتب مبلغ شهري أكبر من صفر.</p>' +
+        '</div>' +
+        '<p class="hint">اختر «بدون» لو الأسرة مش بتاخد مساعدة شهرية.</p>' +
       '</div>' +
     '</div>';
 
@@ -446,6 +476,26 @@ function clearFormCoords() {
 function wireFamilyForm(editing) {
   wirePhoneRows();
 
+  // تبديل «مساعدة شهرية» بين بدون / بمبلغ شهري
+  appEl.querySelectorAll('[data-monthly]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var yes = btn.getAttribute('data-monthly') === 'yes';
+      appEl.querySelectorAll('[data-monthly]').forEach(function (b) {
+        var sel = b.getAttribute('data-monthly') === (yes ? 'yes' : 'no');
+        b.classList.toggle('selected', sel);
+        b.setAttribute('aria-checked', sel ? 'true' : 'false');
+      });
+      var wrap = document.getElementById('monthlyAmountWrap');
+      if (wrap) wrap.hidden = !yes;
+      if (!yes) {
+        var amt = document.getElementById('fMonthly');
+        if (amt) amt.classList.remove('invalid');
+        var err = document.getElementById('errMonthly');
+        if (err) err.classList.remove('show');
+      }
+    });
+  });
+
   var addPhoneBtn = document.getElementById('addPhoneBtn');
   if (addPhoneBtn) addPhoneBtn.addEventListener('click', function () {
     readPhoneRowsFromDom();
@@ -554,6 +604,23 @@ function saveFamily(editing) {
   if (cleanedPhones.length > MAX_PHONES) cleanedPhones = cleanedPhones.slice(0, MAX_PHONES);
   ok = ok && phoneOk;
 
+  // المساعدة الشهرية: اختيارية — يا «بدون» يا مبلغ أكبر من صفر
+  var selectedMonthly = appEl.querySelector('[data-monthly].selected');
+  var monthlyEnabled = !!selectedMonthly && selectedMonthly.getAttribute('data-monthly') === 'yes';
+  var monthlyAid = null;
+  if (monthlyEnabled) {
+    var monthlyRaw = document.getElementById('fMonthly').value.trim();
+    var monthlyNum = Number(monthlyRaw);
+    var monthlyOk = monthlyRaw !== '' && isFinite(monthlyNum) && monthlyNum > 0;
+    ok = showFieldError('fMonthly', 'errMonthly', !monthlyOk) && ok;
+    if (monthlyOk) monthlyAid = monthlyNum;
+  } else {
+    var monthlyInput = document.getElementById('fMonthly');
+    if (monthlyInput) monthlyInput.classList.remove('invalid');
+    var monthlyErr = document.getElementById('errMonthly');
+    if (monthlyErr) monthlyErr.classList.remove('show');
+  }
+
   if (!ok) {
     var firstInvalid = appEl.querySelector('.input.invalid');
     if (firstInvalid) firstInvalid.focus();
@@ -565,7 +632,8 @@ function saveFamily(editing) {
     address: address,
     phones: cleanedPhones,
     lat: formCoords.lat,
-    lng: formCoords.lng
+    lng: formCoords.lng,
+    monthlyAid: monthlyAid
   };
 
   if (editing) {
@@ -574,6 +642,7 @@ function saveFamily(editing) {
     editing.phones = payload.phones;
     editing.lat = payload.lat;
     editing.lng = payload.lng;
+    editing.monthlyAid = payload.monthlyAid;
     saveData();
     state.editingFamilyId = null;
     go('familyDetail', { familyId: editing.id });
@@ -600,6 +669,12 @@ function renderFamilyDetail() {
   html += '<div class="detail-card">' +
     '<h2 class="item-title" style="font-size:21px">' + esc(family.name) + '</h2>' +
     '<p class="item-sub" style="font-size:15px">' + inlineIcon('pin') + esc(family.address || 'من غير عنوان مكتوب') + '</p>' +
+    '<div class="monthly-row' + (hasMonthlyAid(family) ? '' : ' none') + '">' +
+      '<span class="lbl">المساعدة الشهرية</span>' +
+      (hasMonthlyAid(family)
+        ? '<span class="val">' + esc(formatMoney(family.monthlyAid)) + ' شهرياً</span>'
+        : '<span class="val">بدون</span>') +
+    '</div>' +
     '<div class="actions">' +
       '<button type="button" class="btn btn-sm" id="detailAddAid">＋ تسجيل مساعدة للأسرة</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" id="detailEditFamily">تعديل</button>' +
