@@ -1,56 +1,58 @@
 :root{
-  /* ===== Tokens — الغنيمي (إعادة تصميم: دفتر مختوم وتذاكر مثقوبة) ===== */
+  /* ===== Tokens — الغنيمي (هوية الأزرق الكحلي: سجل ليلي وتذاكر مثقوبة) ===== */
   color-scheme: light dark;
-  --surface:#f7efe3;
-  --surface-raised:#fffdf8;
-  --ink:#2a1d12;
-  --ink-muted:#6f5a43;
-  --accent:#b44a22;
-  --accent-dark:#8f3717;
-  --accent-soft:#f6dfd2;
-  --accent-ink:#fffbf5;
-  --header-bg:#2a1d12;
-  --header-ink:#f7efe3;
-  --line:#e3d5be;
-  --line-strong:#c9b28c;
-  --success:#5f6f2e;
-  --success-soft:#e9efd8;
+  --surface:#edf1f7;
+  --surface-raised:#ffffff;
+  --ink:#0e2238;
+  --ink-muted:#43597a;
+  --accent:#1d4ed8;
+  --accent-dark:#1e40af;
+  --accent-soft:#dbe7fa;
+  --accent-ink:#ffffff;
+  --header-bg:#0b2447;
+  --header-ink:#edf3fb;
+  --line:#cbd8e8;
+  --line-strong:#8fa8c4;
+  --success:#0f766e;
+  --success-soft:#d9f0ec;
   --warning:#8a5a00;
-  --warning-soft:#fbeed3;
-  --plum:#5b4370;
-  --plum-soft:#ede6f5;
-  --danger:#a93226;
-  --danger-soft:#f9e3de;
+  --warning-soft:#fbedcf;
+  --plum:#5b4b8a;
+  --plum-soft:#e6e1f7;
+  --danger:#b3261e;
+  --danger-soft:#fbe9e7;
   --r-sm:6px; --r-md:8px; --r-lg:10px; --r-stamp:22px; --r-full:999px;
-  --shadow-hard:4px 4px 0 rgba(42,29,18,.16);
-  --shadow-hard-sm:3px 3px 0 rgba(42,29,18,.85);
+  --shadow-hard:4px 4px 0 rgba(11,36,71,.16);
+  --shadow-hard-sm:3px 3px 0 rgba(11,36,71,.85);
+  --shadow-press:1px 1px 0 rgba(11,36,71,.85);
   --header-h:66px;
   --nav-h:68px;
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --surface:#1d160f;
-    --surface-raised:#2a2015;
-    --ink:#f3e9d7;
-    --ink-muted:#c3ab8a;
-    --accent:#e07a4a;
-    --accent-dark:#f0925f;
-    --accent-soft:#3d2716;
-    --accent-ink:#241105;
-    --header-bg:#120d08;
-    --header-ink:#f3e9d7;
-    --line:#4a3a26;
-    --line-strong:#6d5636;
-    --success:#a9bd6d;
-    --success-soft:#2c3319;
-    --warning:#e0aa4e;
-    --warning-soft:#3a2c10;
-    --plum:#c4a8dd;
-    --plum-soft:#33253f;
-    --danger:#e07856;
-    --danger-soft:#3d1e15;
+    --surface:#0a1626;
+    --surface-raised:#122238;
+    --ink:#e8eff9;
+    --ink-muted:#9db4ce;
+    --accent:#5b93f5;
+    --accent-dark:#93b8fa;
+    --accent-soft:#1c3355;
+    --accent-ink:#081426;
+    --header-bg:#060f1e;
+    --header-ink:#e8eff9;
+    --line:#27405f;
+    --line-strong:#3d5a80;
+    --success:#5fd3c4;
+    --success-soft:#0f2e2a;
+    --warning:#f2b84b;
+    --warning-soft:#3a2a0e;
+    --plum:#b7a6f2;
+    --plum-soft:#241b42;
+    --danger:#f08a80;
+    --danger-soft:#3a1713;
     --shadow-hard:4px 4px 0 rgba(0,0,0,.45);
     --shadow-hard-sm:3px 3px 0 rgba(0,0,0,.7);
+    --shadow-press:1px 1px 0 rgba(0,0,0,.7);
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -186,7 +188,7 @@ button{cursor:pointer}
   text-decoration:none; transition:transform .12s, box-shadow .12s, background .15s;
 }
 .btn:hover{background:var(--accent-dark)}
-.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(42,29,18,.85)}
+.btn:active{transform:translate(2px,2px);box-shadow:var(--shadow-press)}
 .btn-ghost{background:var(--surface-raised);color:var(--accent-dark);border-color:var(--accent)}
 .btn-ghost:hover{background:var(--accent-soft)}
 .btn-danger{background:var(--danger);color:var(--accent-ink);border-color:var(--danger)}
@@ -309,7 +311,7 @@ textarea.input{min-height:80px;resize:vertical}
   background:var(--header-bg);
   border:1.5px solid var(--header-bg);
   border-radius:var(--r-sm) var(--r-stamp) var(--r-md) var(--r-md);
-  box-shadow:4px 4px 0 rgba(42,29,18,.3);
+  box-shadow:4px 4px 0 rgba(11,36,71,.3);
   display:flex; padding:6px; gap:6px;
 }
 .nav-btn{
@@ -324,7 +326,7 @@ textarea.input{min-height:80px;resize:vertical}
 
 /* ===== Modal ===== */
 .modal-overlay{
-  position:fixed;inset:0;z-index:2000;background:rgba(28,18,10,.6);
+  position:fixed;inset:0;z-index:2000;background:rgba(6,15,30,.62);
   display:flex;align-items:center;justify-content:center;padding:20px;
 }
 .modal-card{
