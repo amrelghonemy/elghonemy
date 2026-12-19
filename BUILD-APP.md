@@ -49,3 +49,21 @@ npm run open:ios            # فتح ios/App في Xcode
 
 المشروع اتجهز واتعملت له مزامنة كاملة على الجهاز ده، لكن بناء APK/IPA فعلي محتاج
 JDK+Android SDK وXcode (مش متوفرين هنا) — ابنِ على جهازك بعد تثبيتهم.
+
+## البناء أونلاين مجاناً (GitHub Actions) — الطريقة المفضلة
+
+المشروع مهيأ بـ GitHub Actions في `.github/workflows/`:
+`build-android.yml` (APK + AAB على لينكس سحابي) و`build-ios.yml` (IPA على ماك سحابي).
+
+1. اعمل مستودع جديد على GitHub وارفع المشروع:
+   ‏`git remote add origin https://github.com/<username>/elghonemy.git`
+   ‏`git push -u origin main`
+2. من تبويب **Actions** اختر الـ workflow ودوس **Run workflow** (أو اعمل تاج `v1.0` فيتحرك لوحده).
+3. نزّل الناتج من صفحة التشغيل (Artifacts):‏ `elghonemy-debug-apk` و`elghonemy-release-aab-unsigned` و`elghonemy-ios-unsigned-ipa`.
+
+ملاحظات مهمة:
+
+- المستودع **العام (public)** بياخد دقائق GitHub Actions مجاناً بلا حدود (بما فيها ماكات iOS)، أما الخاص فاستهلاكه محدود شهرياً (وماكات iOS بتستهلك أسرع). كود المشروع مفيهوش أسرار، فالعام مناسب هنا.
+- الـAPK الـdebug جاهز للتثبيت مباشرة على أي أندرويد. الـAAB الـrelease **من غير توقيع** — قبل رفعه على Google Play لازم توقّعه بمفتاحك (keystore) مرة واحدة وتحتفظ به.
+- ملف IPA الناتج **من غير توقيع** — التثبيت على آيفون حقيقي محتاج توقيع Apple (شهادات موقعة تُضاف كـ Secrets في GitHub لاحقاً)، ويصلح حالياً للتجربة/التحقق من البناء فقط.
+- بديل آخر مجاني: Codemagic (باقة مجانية محدودة الدقائق) — يصلح لو احتجت بناءً أسرع من غير GitHub.
