@@ -1,0 +1,52 @@
+name: Build Android (APK + AAB)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+
+      - name: Install JS dependencies
+        run: bun install
+
+      - name: Sync web assets into Android project
+        run: bunx cap sync android
+
+      - name: Build debug APK + release AAB (unsigned)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug bundleRelease --no-daemon
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: elghonemy-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload release AAB (unsigned - needs signing for Play Store)
+        uses: actions/upload-artifact@v4
+        with:
+          name: elghonemy-release-aab-unsigned
+          path: android/app/build/outputs/bundle/release/*.aab

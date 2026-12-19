@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الغنيمي — تنظيم توزيع المساعدات</title>
+<meta name="description" content="تطبيق موبايل لتنظيم توزيع المساعدات على الأسر">
+<meta name="theme-color" content="#2a1d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الغنيمي">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-header">
+  <button id="backBtn" class="back-btn" type="button" aria-label="رجوع" hidden>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="header-text">
+    <h1 id="headerTitle">الأسر</h1>
+    <p id="headerSub" class="header-sub">الغنيمي</p>
+  </div>
+  <span class="header-stamp" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2.5a5.5 5.5 0 0 1 5.5 5.5c0 3.9-5.5 9.5-5.5 9.5S6.5 11.9 6.5 8A5.5 5.5 0 0 1 12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="8" r="2.3" fill="currentColor"/><path d="M4 20.5h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </span>
+</header>
+
+<main id="app" class="app-main" aria-live="polite"></main>
+
+<nav class="bottom-nav" aria-label="التنقل الرئيسي">
+  <button type="button" class="nav-btn" id="navFamilies">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h12v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>الأسر</span>
+  </button>
+  <button type="button" class="nav-btn" id="navAids">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 12.5 12 5l8 7.5v8H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v6M9 13h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>المساعدات</span>
+  </button>
+</nav>
+
+<div id="modalOverlay" class="modal-overlay" hidden>
+  <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle" class="modal-title"></h2>
+    <p id="modalText" class="modal-text"></p>
+    <div class="modal-actions">
+      <button type="button" id="modalCancel" class="btn btn-ghost">إلغاء</button>
+      <button type="button" id="modalConfirm" class="btn btn-danger">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

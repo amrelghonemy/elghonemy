@@ -1,0 +1,13 @@
+{
+  "appId": "com.elghonemy.app",
+  "appName": "الغنيمي",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "Geolocation": {
+      "requestPermissions": true
+    }
+  }
+}

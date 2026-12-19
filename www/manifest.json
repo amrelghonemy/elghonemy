@@ -1,0 +1,16 @@
+{
+  "name": "الغنيمي — تنظيم توزيع المساعدات",
+  "short_name": "الغنيمي",
+  "description": "تطبيق موبايل لتنظيم توزيع المساعدات على الأسر",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#2a1d12",
+  "background_color": "#f7efe3",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
