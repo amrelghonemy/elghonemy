@@ -13,10 +13,15 @@ Android: ‏JDK 17 + Android Studio (مع Android SDK).
 iOS: ‏Xcode 15+ على macOS (و fall-back لجهاز حقيقي أو محاكي iOS).
 
 > **تم تجهيز بيئة Android على الجهاز الحالي (MacBook Neo) بتاريخ 19 ديسمبر 2026:**
-> JDK 17 (Temurin) في `~/jdk17-current`، وAndroid SDK في `~/Library/Android/sdk`
-> (الحزم: `platforms;android-35`، `build-tools;35.0.0`، `platform-tools`).
-> للبناء استخدم `./build-android.sh debug` أو `./build-android.sh release` من مجلد المشروع.
+> JDK 17 (Temurin) في `~/jdk17-current`، وAndroid SDK في `~/Library/Android/sdk`.
+> ملحوظة: قالب Capacitor 9 الحالي محتاج Java 21 وحزمة `platforms;android-37.0`
+> (قناة Preview)، فالبناء المحلي بالـJDK 17 وSDK 35 الحاليين لا يكفي — البناء السحابي
+> أدناه هو المسار المعتمد حالياً.
 > iOS لسه محتاج تثبيت Xcode كامل من App Store (تسجيل دخول Apple ID تفاعلي).
+
+> **حالة البناء السحابي:** ‏https://github.com/amrelghonemy/elghonemy
+> بناء Android نجح (APK ‏15MB + AAB) وتم تنزيل الناتج في مجلد `dist/`،
+> وبناء iOS نجح مرة واحدة كـIPA غير موقّع ثم أُوقف بناءً على الطلب.
 
 ## أي تعديل على تطبيق الويب
 
