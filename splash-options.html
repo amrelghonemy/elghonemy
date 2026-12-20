@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الغنيمي — عينات شاشة البداية (Splash)</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;background:#0b1a2b;color:#eaf3fb;padding:30px 18px 54px;background-image:radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.4px);background-size:22px 22px}
+  h1{font-family:'Cairo',sans-serif;font-size:32px;font-weight:900;text-align:center;margin-bottom:6px}
+  .sub{text-align:center;color:#9fbdd6;margin-bottom:30px;font-size:15px;line-height:1.8}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:30px;max-width:1360px;margin:0 auto}
+  .opt{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .phone{width:306px;height:620px;background:#08080a;border-radius:44px;padding:11px;box-shadow:0 16px 38px rgba(0,0,0,.55);position:relative}
+  .screen{width:100%;height:100%;border-radius:34px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Cairo',sans-serif}
+  .notch{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:86px;height:22px;border-radius:999px;background:#08080a;z-index:5}
+  .caption{text-align:center;max-width:320px}
+  .caption .num{display:inline-block;background:#2b3442;color:#fff;border-radius:999px;padding:2px 13px;font-size:13px;font-weight:700;margin-bottom:6px}
+  .caption h2{font-size:19px;margin-bottom:4px}
+  .caption p{color:#9fbdd3;font-size:13.5px;line-height:1.75}
+
+  .mark{display:block;flex:0 0 auto}
+  .lock{display:flex;align-items:center;gap:14px}
+  .lock .name{font-weight:900;font-size:40px;line-height:1.1;white-space:nowrap}
+  .vlock{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .vlock .name{font-weight:900;font-size:44px;line-height:1.1;white-space:nowrap}
+  .loadbar{width:120px;height:5px;border-radius:5px;overflow:hidden;margin-top:22px}
+  .loadbar i{display:block;width:45%;height:100%;border-radius:5px}
+  .dots3{display:flex;gap:7px;margin-top:24px}
+  .dots3 b{width:7px;height:7px;border-radius:50%;display:block}
+
+  /* S1 Ocean Dots (الحالية) */
+  .s1{background:#eaf4fb;background-image:radial-gradient(#bcdcf5 1px, transparent 1.5px);background-size:20px 20px}
+  .s1 .lock .name{color:#065a8a;font-size:42px}
+  .s1 .lock{gap:12px}
+  .s1 .waveb{position:absolute;left:0;right:0;bottom:0;width:100%;height:46px}
+
+  /* S2 Deep Current */
+  .s2{background:#065a8a;color:#fff}
+  .s2 .vlock .name{color:#fff;font-size:46px}
+  .s2 .mark rect{fill:#0a6fa8}
+  .s2 .mark{filter:drop-shadow(0 10px 18px rgba(0,0,0,.3))}
+  .s2 .loadbar{background:rgba(255,255,255,.2)}
+  .s2 .loadbar i{background:#7dd3fc}
+  .s2 .w1,.s2 .w2{position:absolute;left:-10%;right:-10%;bottom:0;height:120px;border-radius:50% 50% 0 0/100% 100% 0 0}
+  .s2 .w1{background:#0677b8;opacity:.55;bottom:-30px}
+  .s2 .w2{background:#38bdf8;opacity:.25;bottom:-55px}
+
+  /* S3 Wave Layers */
+  .s3{background:#eaf4fb;justify-content:flex-start;padding-top:150px}
+  .s3 .lock .name{color:#065a8a}
+  .s3 .waves{position:absolute;left:0;right:0;bottom:0;width:100%;height:220px}
+
+  /* S4 Midnight */
+  .s4{background:#0b2440;color:#fff;background-image:radial-gradient(rgba(125,211,252,.16) 1px, transparent 1.4px);background-size:22px 22px}
+  .s4 .ring{width:150px;height:150px;border-radius:50%;border:2px solid #38bdf8;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px rgba(56,189,248,.1), 0 0 44px rgba(56,189,248,.32);margin-bottom:22px}
+  .s4 .vlock .name{color:#fff}
+  .s4 .loadbar{background:rgba(255,255,255,.16)}
+  .s4 .loadbar i{background:#38bdf8}
+
+  /* S5 Stamp Seal */
+  .s5{background:#eef7fc}
+  .s5 .seal{width:236px;height:236px;border-radius:50%;border:2.5px dashed #6cb8e8;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transform:rotate(-5deg);box-shadow:0 10px 26px rgba(6,90,138,.14)}
+  .s5 .seal .name{font-weight:900;font-size:34px;color:#065a8a;line-height:1.1}
+
+  /* S6 Big Icon */
+  .s6{background:#0677b8;color:#fff}
+  .s6 .bigtile{width:136px;height:136px;border-radius:32px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.28);margin-bottom:20px}
+  .s6 .bigtile svg{width:100%;height:100%;display:block}
+  .s6 .vlock .name{color:#fff;font-size:48px}
+  .s6 .dots3 b{background:rgba(255,255,255,.85)}
+  .s6 .dots3 b:nth-child(2){opacity:.5}
+  .s6 .dots3 b:nth-child(3){opacity:.25}
+
+  /* S7 Horizon */
+  .s7{background:#eaf4fb;justify-content:flex-start}
+  .s7 .top{width:100%;height:58%;background:#065a8a;display:flex;align-items:center;justify-content:center;position:relative}
+  .s7 .top .lock .name{color:#fff}
+  .s7 .top .lock{gap:12px}
+  .s7 .curve{position:absolute;left:0;right:0;bottom:-2px;width:100%;height:70px}
+  .s7 .bottom{flex:1;width:100%;background:#eaf4fb;background-image:radial-gradient(#bcdcf5 1px, transparent 1.5px);background-size:20px 20px;display:flex;align-items:center;justify-content:center}
+  .s7 .loadbar{background:#cfe3f3;margin-top:0}
+  .s7 .loadbar i{background:#0677b8}
+
+  /* S8 Paper Card */
+  .s8{background:#eaf4fb;background-image:radial-gradient(#bcdcf5 1px, transparent 1.5px);background-size:20px 20px}
+  .s8 .paper{width:244px;padding:30px 18px 24px;background:#fff;border:1.5px solid #bcdcf5;border-radius:28px;box-shadow:0 12px 26px rgba(6,90,138,.14);display:flex;flex-direction:column;align-items:center;gap:14px}
+  .s8 .paper .name{font-weight:900;font-size:40px;color:#065a8a;line-height:1.1}
+  .s8 .paper .loadbar{margin-top:4px;background:#e3f1fb;width:140px}
+  .s8 .paper .loadbar i{background:#ff6b5e}
+</style>
+</head>
+<body>
+<h1>الغنيمي — اختر شاشة البداية</h1>
+<p class="sub">٨ عينات Splash Screen بنفس اللوجو والهوية (Ocean Layers) ومن غير السطر الوصفي.<br>قولي رقم الاختيار (S1 لحد S8) وأنا أطبّقه على التطبيق.</p>
+<div class="grid" id="grid"></div>
+<script>
+function markSvg(size, rx){
+  return '<svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="'+size+'" height="'+size+'" aria-hidden="true">' +
+    '<rect width="120" height="120" rx="'+(rx||28)+'" fill="#065a8a"/>' +
+    '<circle cx="36" cy="60" r="11" fill="#38bdf8"/>' +
+    '<path d="M16 96c0-12 9-21 20-21s20 9 20 21z" fill="#38bdf8"/>' +
+    '<circle cx="84" cy="60" r="11" fill="#38bdf8"/>' +
+    '<path d="M64 96c0-12 9-21 20-21s20 9 20 21z" fill="#38bdf8"/>' +
+    '<circle cx="60" cy="48" r="14" fill="#eaf6ff"/>' +
+    '<path d="M34 98c0-15 12-27 26-27s26 12 26 27z" fill="#eaf6ff"/>' +
+    '<path d="M60 36c-3-5-8-7-12-4-4 3-4 9 0 13l12 11 12-11c4-4 4-10 0-13-4-3-9-1-12 4z" fill="#ff6b5e"/>' +
+  '</svg>';
+}
+function hlock(size, nameSize){
+  return '<div class="lock">' + markSvg(size) + '<span class="name" style="font-size:' + nameSize + 'px">الغنيمي</span></div>';
+}
+function vlock(size, nameSize){
+  return '<div class="vlock">' + markSvg(size) + '<span class="name" style="font-size:' + nameSize + 'px">الغنيمي</span></div>';
+}
+function loadbar(){ return '<div class="loadbar"><i></i></div>'; }
+function dots3(){ return '<div class="dots3"><b></b><b></b><b></b></div>'; }
+
+var ITEMS = [
+  { id:'S1', name:'Ocean Dots — الحالية', desc:'خلفية سماوية منقّطة ولوجو أفقي في المنتصف وموجة رقيقة تحت.',
+    html:'<div class="notch"></div><div class="screen s1">' + hlock(82, 42) +
+      '<svg class="waveb" viewBox="0 0 300 46" preserveAspectRatio="none"><path d="M0 24 Q 37 8 75 24 T 150 24 T 225 24 T 300 24 V46 H0 Z" fill="#d6ecfb"/><path d="M0 32 Q 37 18 75 32 T 150 32 T 225 32 T 300 32 V46 H0 Z" fill="#b7dff8"/></svg></div>' },
+  { id:'S2', name:'Deep Current', desc:'خلفية أزرق محيطي كاملة، اللوجو فوق والاسم تحته بالأبيض، مع موجتين خفيفتين وشريط تحميل.',
+    html:'<div class="notch"></div><div class="screen s2"><div class="w1"></div><div class="w2"></div>' + vlock(88, 46) + loadbar() + '</div>' },
+  { id:'S3', name:'Wave Layers', desc:'طبقات الموج الثلاث بتاعت الهوية في الأسفل، واللوجو الأفقي في النص العلوي.',
+    html:'<div class="notch"></div><div class="screen s3">' + hlock(74, 38) +
+      '<svg class="waves" viewBox="0 0 300 220" preserveAspectRatio="none"><path d="M0 90 Q 75 40 150 90 T 300 90 V220 H0 Z" fill="#c9e8fb"/><path d="M0 130 Q 75 82 150 130 T 300 130 V220 H0 Z" fill="#7cc7f2"/><path d="M0 170 Q 75 128 150 170 T 300 170 V220 H0 Z" fill="#0677b8"/></svg></div>' },
+  { id:'S4', name:'Midnight', desc:'كحلي ليلي بحلقة سماوية متوهجة حوالين اللوجو، والاسم أبيض في المنتصف.',
+    html:'<div class="notch"></div><div class="screen s4"><div class="ring">' + markSvg(80) + '</div><span class="name" style="font-size:44px;color:#fff;font-weight:900">الغنيمي</span>' + loadbar() + '</div>' },
+  { id:'S5', name:'الختم الدائري', desc:'اللوجو والاسم داخل ختم دائري بخط متقطع ومائل — نفس فكرة هوية الختم.',
+    html:'<div class="notch"></div><div class="screen s5"><div class="seal">' + markSvg(70, 22) + '<span class="name">الغنيمي</span></div></div>' },
+  { id:'S6', name:'Big Icon', desc:'أيقونة التطبيق كبيرة في المنتصف على خلفية أزرق، والاسم بالأبيض تحتها ونقاط انتظار.',
+    html:'<div class="notch"></div><div class="screen s6"><div class="bigtile">' + markSvg(136, 31) + '</div><span class="name" style="font-size:48px;font-weight:900;color:#fff">الغنيمي</span>' + dots3() + '</div>' },
+  { id:'S7', name:'Horizon', desc:'نص علوي أزرق محيطي فيه اللوجو الأفقي، ومنحنى أبيض بيفصل عن النص السفلي السماوي.',
+    html:'<div class="notch"></div><div class="screen s7"><div class="top">' + hlock(72, 38) +
+      '<svg class="curve" viewBox="0 0 300 70" preserveAspectRatio="none"><path d="M0 40 Q 75 0 150 40 T 300 40 V70 H0 Z" fill="#eaf4fb"/></svg></div><div class="bottom">' + loadbar() + '</div></div>' },
+  { id:'S8', name:'Paper Card', desc:'كارت أبيض مستدير في المنتصف جواه اللوجو والاسم وتحته شريط تحميل مرجاني رفيع.',
+    html:'<div class="notch"></div><div class="screen s8"><div class="paper">' + markSvg(84) + '<span class="name">الغنيمي</span>' + loadbar() + '</div></div>' }
+];
+document.getElementById('grid').innerHTML = ITEMS.map(function(d){
+  return '<div class="opt"><div class="phone">' + d.html + '</div>' +
+    '<div class="caption"><span class="num">اختيار ' + d.id + '</span><h2>' + d.name + '</h2><p>' + d.desc + '</p></div></div>';
+}).join('');
+</script>
+</body>
+</html>
