@@ -388,6 +388,53 @@ textarea.input{min-height:80px;resize:vertical}
 .modal-actions{display:flex;gap:10px}
 .modal-actions .btn{flex:1}
 
+/* ===== زر الحساب والمزامنة في الهيدر ===== */
+.account-btn{
+  width:42px;height:42px;flex:0 0 auto;margin-inline-start:auto;position:relative;
+  border:1.5px solid var(--header-ink);border-radius:var(--r-full);
+  background:transparent;color:var(--header-ink);
+  display:flex;align-items:center;justify-content:center;
+}
+.account-btn:active{transform:translate(1px,1px)}
+.sync-dot{
+  position:absolute;bottom:1px;left:1px;width:12px;height:12px;border-radius:50%;
+  background:#4ade80;border:2px solid var(--header-bg);
+}
+.sync-dot.syncing{background:#fbbf24}
+.sync-dot.offline,.sync-dot.error{background:#f87171}
+
+/* ===== كارت الحساب (Bottom sheet) ===== */
+.sheet-card{
+  background:var(--surface-raised);border:1.5px solid var(--line-strong);
+  border-start-start-radius:var(--r-md);border-start-end-radius:var(--r-md);
+  border-end-end-radius:var(--r-lg);border-end-start-radius:var(--r-lg);
+  box-shadow:var(--shadow-hard);padding:22px 18px 16px;max-width:400px;width:100%;
+  max-height:92vh;overflow:auto;
+}
+.acc-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1.5px dashed var(--line)}
+.acc-row:last-of-type{border-bottom:none}
+.acc-lbl{color:var(--ink-muted);font-size:14px;flex:0 0 auto}
+.acc-val{font-weight:700;font-size:14.5px;text-align:end;word-break:break-word}
+
+/* ===== شاشة تسجيل الدخول ===== */
+body.auth-mode{padding-bottom:24px}
+body.auth-mode .app-header,body.auth-mode .bottom-nav{display:none !important}
+body.auth-mode .app-main{padding-top:calc(env(safe-area-inset-top, 0px) + 26px);display:flex;flex-direction:column;justify-content:center;min-height:100vh}
+.login-wrap{width:100%;max-width:400px;margin:0 auto}
+.login-brand{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:20px}
+.login-mark{width:76px;height:76px;border-radius:22px;box-shadow:0 10px 24px rgba(6,90,138,.24);display:block}
+.login-brand h1{font-family:'Cairo',sans-serif;font-weight:900;font-size:34px;color:var(--accent-dark);margin:0;line-height:1.2}
+.login-card{
+  background:var(--surface-raised);border:1.5px solid var(--line-strong);
+  border-start-start-radius:var(--r-md);border-start-end-radius:var(--r-md);
+  border-end-end-radius:var(--r-lg);border-end-start-radius:var(--r-lg);
+  box-shadow:var(--shadow-hard);padding:22px 18px 18px;
+}
+.login-title{font-family:'Cairo',sans-serif;font-size:21px;font-weight:800;margin:0 0 4px}
+.login-sub{margin:0 0 16px;color:var(--ink-muted);font-size:14px;line-height:1.7}
+.login-hint{margin:12px 0 0;text-align:center}
+.login-card .field .error{margin-top:5px}
+
 @media (max-width:380px){
   .phone-row .input{padding:10px 8px}
   .stub-summary{font-size:15px}

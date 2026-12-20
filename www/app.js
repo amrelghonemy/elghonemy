@@ -1,9 +1,11 @@
 'use strict';
-/* الغنيمي — تطبيق تنظيم توزيع المساعدات. البيانات في localStorage فقط. */
+/* الغنيمي — تطبيق تنظيم توزيع المساعدات.
+   أوفلاين-أولًا: البيانات محفوظة في localStorage، وبتتزامن مع Supabase (PostgreSQL + RLS) بعد تسجيل دخول المسؤول. */
 
 var STORAGE_KEY = 'elghonemy-data-v1';
+var AUTH_KEY = 'elghonemy-auth-v1';
 var DEMO_SEED_KEY = 'elghonemy-demo-seeded-v1';
-var DEMO_SEED_ENABLED = true; // بيانات تجريبية مؤقتة أول مرة فقط — خليها false أو امسح demo-seed.js لإزالتها
+var DEMO_SEED_ENABLED = false; // البيانات التجريبية اتقفلت — التطبيق بقى شغال على قاعدة البيانات الحقيقية
 var PHONE_SUGGESTIONS = ['المحفظة', 'كاش', 'صاحب البيت', 'الزوجة', 'الابن', 'الأخ', 'الجار', 'أخرى'];
 var MAX_PHONES = 3;
 var DEFAULT_CENTER = [30.0444, 31.2357]; // القاهرة كمركز افتراضي للخريطة
@@ -32,30 +34,57 @@ function avatarLetter(name) {
 }
 
 /* ---------- التخزين ---------- */
+function emptyData() {
+  return { families: [], aids: [], tombstones: { families: [], aids: [] }, ownerId: null, lastSyncAt: 0 };
+}
+function normalizeData(d) {
+  if (!d || !Array.isArray(d.families) || !Array.isArray(d.aids)) return emptyData();
+  if (!d.tombstones || !Array.isArray(d.tombstones.families)) d.tombstones = { families: [], aids: [] };
+  if (!Array.isArray(d.tombstones.aids)) d.tombstones.aids = [];
+  if (d.ownerId === undefined) d.ownerId = null;
+  if (d.lastSyncAt === undefined) d.lastSyncAt = 0;
+  // توافق مع البيانات القديمة: ضبط createdAt/updatedAt
+  d.families.forEach(function (f) {
+    if (f.createdAt == null) f.createdAt = f.updatedAt || Date.now();
+    if (f.updatedAt == null) f.updatedAt = f.createdAt;
+  });
+  d.aids.forEach(function (a) {
+    if (a.createdAt == null) a.createdAt = a.updatedAt || Date.now();
+    if (a.updatedAt == null) a.updatedAt = a.createdAt;
+  });
+  return d;
+}
 function loadData() {
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       // أول تشغيل: بيانات تجريبية مؤقتة لو مفعّلة ومفيش بيانات سابقة
       if (DEMO_SEED_ENABLED && window.ELGHONEMY_DEMO && !localStorage.getItem(DEMO_SEED_KEY)) {
-        var demo = JSON.parse(JSON.stringify(window.ELGHONEMY_DEMO));
+        var demo = normalizeData(JSON.parse(JSON.stringify(window.ELGHONEMY_DEMO)));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
         localStorage.setItem(DEMO_SEED_KEY, '1');
         return demo;
       }
-      return { families: [], aids: [] };
+      return emptyData();
     }
-    var parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.families) || !Array.isArray(parsed.aids)) {
-      return { families: [], aids: [] };
-    }
-    return parsed;
+    return normalizeData(JSON.parse(raw));
   } catch (e) {
-    return { families: [], aids: [] };
+    return emptyData();
   }
 }
 function saveData() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch (e) { /* مساحة ممتلئة أو وضع خاص */ }
+}
+/* حذف البيانات التجريبية القديمة (demo-*) قبل أول مزامنة حقيقية */
+function stripDemoData() {
+  var d = state.data;
+  var isDemo = function (x) { return x && typeof x.id === 'string' && x.id.indexOf('demo-') === 0; };
+  var bf = d.families.length, ba = d.aids.length;
+  d.families = d.families.filter(function (f) { return !isDemo(f); });
+  d.aids = d.aids.filter(function (a) { return !isDemo(a); });
+  d.tombstones.families = d.tombstones.families.filter(function (t) { return !isDemo(t); });
+  d.tombstones.aids = d.tombstones.aids.filter(function (t) { return !isDemo(t); });
+  return bf !== d.families.length || ba !== d.aids.length;
 }
 
 /* ---------- الحالة ---------- */
@@ -135,6 +164,18 @@ function sortedFamilies() {
 function hasMonthlyAid(family) {
   return !!(family && family.monthlyAid != null && isFinite(Number(family.monthlyAid)) && Number(family.monthlyAid) > 0);
 }
+/* شواهد الحذف (tombstones) للمزامنة: بنحتفظ بنسخة كاملة من العنصر المحذوف عشان تتزامن مع السحابة */
+function addTombstone(kind, entity, deletedAt) {
+  var d = state.data;
+  if (!d.tombstones || !Array.isArray(d.tombstones[kind])) d.tombstones = { families: [], aids: [] };
+  var copy = Object.assign({}, entity);
+  delete copy.deletedAt;
+  copy.deletedAt = deletedAt;
+  d.tombstones[kind] = d.tombstones[kind].filter(function (t) { return t.id !== entity.id; }).concat([copy]);
+}
+function removeTombstone(kind, id) {
+  state.data.tombstones[kind] = state.data.tombstones[kind].filter(function (t) { return t.id !== id; });
+}
 function aidSummary(aid) {
   if (aid.type === 'money') return formatMoney(aid.amount);
   if (aid.type === 'meals') return String(aid.details || '').trim() || 'وجبات';
@@ -203,12 +244,24 @@ document.getElementById('navAids').addEventListener('click', function () {
 
 function render() {
   destroyMaps();
+  var accountBtn = document.getElementById('accountBtn');
+  // بوابة تسجيل الدخول (لو Supabase متظبط)
+  if (!isLoggedIn()) {
+    document.body.classList.add('auth-mode');
+    backBtn.hidden = true;
+    accountBtn.hidden = true;
+    renderLogin();
+    return;
+  }
+  document.body.classList.remove('auth-mode');
   var isSub = ['familyDetail', 'familyForm', 'aidForm'].indexOf(state.view) !== -1;
   backBtn.hidden = !isSub;
+  accountBtn.hidden = isSub;
   // اللوجو الكامل ثابت على اليمين دايماً، وعنوان الصفحة في المنتصف
 
   document.getElementById('navFamilies').classList.toggle('active', state.tab === 'families');
   document.getElementById('navAids').classList.toggle('active', state.tab === 'aids');
+  updateSyncUi();
 
   if (state.view === 'families') renderFamilies();
   else if (state.view === 'aids') renderAids();
@@ -644,14 +697,18 @@ function saveFamily(editing) {
     editing.lat = payload.lat;
     editing.lng = payload.lng;
     editing.monthlyAid = payload.monthlyAid;
+    editing.updatedAt = Date.now();
     saveData();
     state.editingFamilyId = null;
     go('familyDetail', { familyId: editing.id });
+    queueSync();
   } else {
-    var newFamily = Object.assign({ id: uid(), createdAt: Date.now() }, payload);
+    var now = Date.now();
+    var newFamily = Object.assign({ id: uid(), createdAt: now, updatedAt: now }, payload);
     state.data.families.push(newFamily);
     saveData();
     go('familyDetail', { familyId: newFamily.id });
+    queueSync();
   }
 }
 
@@ -782,11 +839,17 @@ function deleteFamily(family) {
   showConfirm('حذف الأسرة؟', 'هيتحذف «' + family.name + '» وكل مساعداتها نهائياً. الإجراء ده مينفعش يتراجع.', 'حذف الأسرة')
     .then(function (confirmed) {
       if (!confirmed) return;
+      var now = Date.now();
+      var fresh = familyById(family.id) || family;
+      var famAids = state.data.aids.filter(function (a) { return a.familyId === family.id; });
+      famAids.forEach(function (a) { addTombstone('aids', a, now); });
+      addTombstone('families', fresh, now);
       state.data.families = state.data.families.filter(function (f) { return f.id !== family.id; });
       state.data.aids = state.data.aids.filter(function (a) { return a.familyId !== family.id; });
       saveData();
       state.selectedFamilyId = null;
       go('families', { tab: 'families' });
+      queueSync();
     });
 }
 
@@ -890,9 +953,11 @@ function deleteAidById(aidId) {
   showConfirm('حذف المساعدة؟', 'هيتحذف تسجيل مساعدة ' + (AID_TYPES[aid.type] ? AID_TYPES[aid.type].label : '') + ' (' + aidSummary(aid) + ')' + (famName ? ' للأسرة «' + famName + '»' : '') + ' نهائياً.', 'حذف')
     .then(function (confirmed) {
       if (!confirmed) return;
+      addTombstone('aids', aid, Date.now());
       state.data.aids = state.data.aids.filter(function (a) { return a.id !== aidId; });
       saveData();
       render();
+      queueSync();
     });
 }
 
@@ -1036,15 +1101,19 @@ function saveAid(editing) {
 
   if (editing) {
     Object.assign(editing, payload);
+    editing.updatedAt = Date.now();
     saveData();
     state.editingAidId = null;
     go('familyDetail', { familyId: payload.familyId });
+    queueSync();
   } else {
-    var newAid = Object.assign({ id: uid(), createdAt: Date.now() }, payload);
+    var now = Date.now();
+    var newAid = Object.assign({ id: uid(), createdAt: now, updatedAt: now }, payload);
     state.data.aids.push(newAid);
     saveData();
     state.aidFormFamilyId = null;
     go('familyDetail', { familyId: payload.familyId });
+    queueSync();
   }
 }
 
@@ -1070,5 +1139,490 @@ openEditFamily = function (id) {
 // ربط زرار «حذف الأسرة» يمر بنفس التهيئة (الدوال معلنة function فإعادة التعيين هنا كافية لأن كل النداءات بعد التحميل)
 document.getElementById('navFamilies'); // خطوة تحقق أن الشريط السفلي موجود
 
+/* =====================================================================
+   Supabase: تسجيل دخول المسؤول + مزامنة أوفلاين-أولًا (REST مباشرة بدون مكتبات)
+   ===================================================================== */
+function sbConfig() {
+  var c = window.ELGHONEMY_SUPABASE || null;
+  if (!c || !c.url || !c.anonKey) return null;
+  return { url: String(c.url).replace(/\/+$/, ''), anonKey: String(c.anonKey) };
+}
+function hasSbConfig() { return !!sbConfig(); }
+
+/* ---------- الجلسة ---------- */
+function loadSession() {
+  try { var raw = localStorage.getItem(AUTH_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+function saveSession(s) { try { localStorage.setItem(AUTH_KEY, JSON.stringify(s)); } catch (e) {} }
+function clearStoredSession() { try { localStorage.removeItem(AUTH_KEY); } catch (e) {} }
+var authSession = loadSession();
+function isLoggedIn() { return !hasSbConfig() || !!(authSession && authSession.access_token && authSession.user && authSession.user.id); }
+
+var syncState = { running: false, again: false, lastError: null, online: navigator.onLine !== false };
+var syncTimer = null;
+
+async function authRequest(path, body, method) {
+  var cfg = sbConfig();
+  var res;
+  try {
+    res = await fetch(cfg.url + path, {
+      method: method || 'POST',
+      headers: { 'apikey': cfg.anonKey, 'Authorization': 'Bearer ' + cfg.anonKey, 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+  } catch (netErr) {
+    var e0 = new Error('network'); e0.network = true; throw e0;
+  }
+  var data = null; try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    var err = new Error((data && (data.error_description || data.msg || data.message || data.error)) || ('HTTP ' + res.status));
+    err.status = res.status; err.code = data && (data.error_code || data.error);
+    throw err;
+  }
+  return data;
+}
+function sessionFromToken(data) {
+  return {
+    access_token: data.access_token, refresh_token: data.refresh_token,
+    expires_at: Date.now() + (Number(data.expires_in || 3600) * 1000),
+    user: { id: data.user && data.user.id, email: data.user && data.user.email }
+  };
+}
+async function signIn(email, password) {
+  var data = await authRequest('/auth/v1/token?grant_type=password', { email: email, password: password });
+  if (!data || !data.access_token) throw new Error('bad response');
+  var s = sessionFromToken(data); saveSession(s); authSession = s; return s;
+}
+async function refreshSession() {
+  if (!authSession || !authSession.refresh_token) { var e = new Error('no refresh'); e.status = 401; throw e; }
+  var data = await authRequest('/auth/v1/token?grant_type=refresh_token', { refresh_token: authSession.refresh_token });
+  if (!data || !data.access_token) throw new Error('bad response');
+  var s = sessionFromToken(data);
+  if (data.refresh_token) s.refresh_token = data.refresh_token;
+  if (!s.user.id && authSession.user) s.user = authSession.user;
+  saveSession(s); authSession = s; return s;
+}
+async function signOut() {
+  var s = authSession;
+  authSession = null; clearStoredSession();
+  if (s && hasSbConfig()) {
+    try {
+      await fetch(sbConfig().url + '/auth/v1/logout', { method: 'POST', headers: { 'apikey': sbConfig().anonKey, 'Authorization': 'Bearer ' + s.access_token } });
+    } catch (e) {}
+  }
+}
+async function ensureFreshToken() {
+  if (!authSession) { var e0 = new Error('no session'); e0.code = 'NO_SESSION'; throw e0; }
+  if (authSession.expires_at && authSession.expires_at - Date.now() < 60000) {
+    try { await refreshSession(); }
+    catch (e) {
+      if (e && (e.status === 400 || e.status === 401)) {
+        authSession = null; clearStoredSession();
+        var e1 = new Error('session expired'); e1.code = 'NO_SESSION'; throw e1;
+      }
+      throw e; // خطأ شبكة → أوفلاين
+    }
+  }
+  return authSession;
+}
+async function rest(path, opts) {
+  opts = opts || {};
+  var cfg = sbConfig();
+  var s = await ensureFreshToken();
+  var headers = { 'apikey': cfg.anonKey, 'Authorization': 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+  if (opts.prefer) headers['Prefer'] = opts.prefer;
+  var res;
+  try {
+    res = await fetch(cfg.url + path, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  } catch (netErr) {
+    var e0 = new Error('network'); e0.network = true; throw e0;
+  }
+  if (!res.ok) {
+    var txt = ''; try { txt = await res.text(); } catch (e) {}
+    var err = new Error('HTTP ' + res.status + ' ' + txt.slice(0, 300));
+    err.status = res.status; throw err;
+  }
+  if (res.status === 204) return null;
+  var t = await res.text();
+  return t ? JSON.parse(t) : null;
+}
+
+/* ---------- تحويل بين الشكل المحلي وصفوف قاعدة البيانات ---------- */
+function familyToRow(f, userId) {
+  return {
+    id: f.id, user_id: userId, name: f.name || '', address: f.address || '',
+    phones: Array.isArray(f.phones) ? f.phones : [],
+    lat: f.lat != null && isFinite(Number(f.lat)) ? Number(f.lat) : null,
+    lng: f.lng != null && isFinite(Number(f.lng)) ? Number(f.lng) : null,
+    monthly_aid: hasMonthlyAid(f) ? Number(f.monthlyAid) : null,
+    created_at: Number(f.createdAt || Date.now()),
+    updated_at: Number(f.updatedAt || f.createdAt || Date.now()),
+    deleted_at: null
+  };
+}
+function rowToFamily(r) {
+  return {
+    id: r.id, name: r.name || '', address: r.address || '',
+    phones: Array.isArray(r.phones) ? r.phones : [],
+    lat: r.lat != null ? Number(r.lat) : null, lng: r.lng != null ? Number(r.lng) : null,
+    monthlyAid: r.monthly_aid != null ? Number(r.monthly_aid) : null,
+    createdAt: Number(r.created_at || 0), updatedAt: Number(r.updated_at || 0)
+  };
+}
+function aidToRow(a, userId) {
+  var date = /^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : todayStr();
+  var type = AID_TYPES[a.type] ? a.type : 'other';
+  return {
+    id: a.id, user_id: userId, family_id: a.familyId || '', type: type,
+    amount: type === 'money' && a.amount != null && isFinite(Number(a.amount)) ? Number(a.amount) : null,
+    details: a.details || '', description: a.description || '', date: date,
+    created_at: Number(a.createdAt || Date.now()),
+    updated_at: Number(a.updatedAt || a.createdAt || Date.now()),
+    deleted_at: null
+  };
+}
+function rowToAid(r) {
+  return {
+    id: r.id, familyId: r.family_id, type: r.type,
+    amount: r.amount != null ? Number(r.amount) : null,
+    details: r.details || '', description: r.description || '', date: r.date,
+    createdAt: Number(r.created_at || 0), updatedAt: Number(r.updated_at || 0)
+  };
+}
+
+/* ---------- دمج السحابة محليًا (آخر تعديل يفوز) ---------- */
+function mergeCollection(kind, rows, listKey, rowToEntity) {
+  var d = state.data, changed = false;
+  var byId = {}; rows.forEach(function (r) { byId[r.id] = r; });
+  rows.forEach(function (r) {
+    var list = d[listKey];
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) { if (list[i].id === r.id) { idx = i; break; } }
+    var local = idx !== -1 ? list[idx] : null;
+    if (r.deleted_at != null) {
+      var delAt = Number(r.deleted_at);
+      if (local && Number(local.updatedAt || 0) <= delAt) {
+        // اتعدل محليًا بعد الحذف؟ لو أحدث هنبقيه ونرفعه
+        var keepLocal = Number(local.updatedAt || 0) > delAt;
+        if (!keepLocal) { list.splice(idx, 1); addTombstone(kind, local, delAt); changed = true; }
+      }
+    } else {
+      var remote = rowToEntity(r);
+      var tomb = null;
+      for (var j = 0; j < d.tombstones[kind].length; j++) { if (d.tombstones[kind][j].id === r.id) { tomb = d.tombstones[kind][j]; break; } }
+      if (tomb && Number(tomb.deletedAt || 0) >= remote.updatedAt) {
+        // حذف محلي أحدث من النسخة البعيدة → الحذف هيتدفع
+      } else {
+        if (!local) { list.push(remote); changed = true; }
+        else if (remote.updatedAt > Number(local.updatedAt || 0)) { list[idx] = remote; changed = true; }
+        if (tomb) removeTombstone(kind, r.id);
+      }
+    }
+  });
+  // تنظيف الشواهد اللي السحابة بقت مطابقة لها
+  var before = d.tombstones[kind].length;
+  d.tombstones[kind] = d.tombstones[kind].filter(function (t) {
+    var r = byId[t.id];
+    if (!r) return true; // لسه محتاجة ترفع
+    if (r.deleted_at != null) return Number(r.deleted_at) < Number(t.deletedAt || 0);
+    return Number(r.updated_at || 0) < Number(t.deletedAt || 0);
+  });
+  if (d.tombstones[kind].length !== before) changed = true;
+  return changed;
+}
+function mergeRemote(famRows, aidRows, userId) {
+  var d = state.data;
+  if (d.ownerId && d.ownerId !== userId) {
+    // حساب مختلف على نفس الجهاز → نبدأ بيانات الحساب الجديد من السحابة
+    state.data = emptyData();
+    d = state.data;
+  }
+  d.ownerId = userId;
+  var changed = stripDemoData();
+  changed = mergeCollection('families', famRows, 'families', rowToFamily) || changed;
+  changed = mergeCollection('aids', aidRows, 'aids', rowToAid) || changed;
+  return changed;
+}
+
+async function upsertRows(table, rows) {
+  if (!rows || !rows.length) return;
+  await rest('/rest/v1/' + table + '?on_conflict=id', {
+    method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: rows
+  });
+}
+async function pushLocal(userId, famRows, aidRows) {
+  var d = state.data;
+  var rf = {}; famRows.forEach(function (r) { rf[r.id] = r; });
+  var ra = {}; aidRows.forEach(function (r) { ra[r.id] = r; });
+
+  var famUpserts = [], aidUpserts = [], famTombIds = {}, aidTombIds = {};
+  d.families.forEach(function (f) {
+    var r = rf[f.id], u = Number(f.updatedAt || f.createdAt || 0);
+    if (!r || r.deleted_at != null || Number(r.updated_at || 0) < u) famUpserts.push(familyToRow(f, userId));
+  });
+  d.tombstones.families.forEach(function (t) {
+    var r = rf[t.id], del = Number(t.deletedAt || 0);
+    var needPush = false;
+    if (!r) needPush = true;
+    else if (r.deleted_at == null) needPush = del > Number(r.updated_at || 0);
+    else needPush = del > Number(r.deleted_at);
+    if (needPush) {
+      var row = familyToRow(t, userId); row.deleted_at = del; row.updated_at = del;
+      famUpserts.push(row); famTombIds[t.id] = true;
+    }
+  });
+  d.aids.forEach(function (a) {
+    var r = ra[a.id], u = Number(a.updatedAt || a.createdAt || 0);
+    if (!r || r.deleted_at != null || Number(r.updated_at || 0) < u) aidUpserts.push(aidToRow(a, userId));
+  });
+  d.tombstones.aids.forEach(function (t) {
+    var r = ra[t.id], del = Number(t.deletedAt || 0);
+    var needPush = false;
+    if (!r) needPush = true;
+    else if (r.deleted_at == null) needPush = del > Number(r.updated_at || 0);
+    else needPush = del > Number(r.deleted_at);
+    if (needPush) {
+      var row = aidToRow(t, userId); row.deleted_at = del; row.updated_at = del;
+      aidUpserts.push(row); aidTombIds[t.id] = true;
+    }
+  });
+
+  await upsertRows('families', famUpserts);
+  await upsertRows('aids', aidUpserts);
+
+  if (Object.keys(famTombIds).length) d.tombstones.families = d.tombstones.families.filter(function (t) { return !famTombIds[t.id]; });
+  if (Object.keys(aidTombIds).length) d.tombstones.aids = d.tombstones.aids.filter(function (t) { return !aidTombIds[t.id]; });
+  return famUpserts.length + aidUpserts.length > 0;
+}
+
+/* ---------- محرك المزامنة ---------- */
+function refreshAfterSync() {
+  var inForm = state.view === 'familyForm' || state.view === 'aidForm';
+  if (!inForm && isLoggedIn()) render();
+}
+async function syncNow(opts) {
+  opts = opts || {};
+  if (!hasSbConfig() || !isLoggedIn()) return { skipped: true };
+  if (syncState.running) { syncState.again = true; return { queued: true }; }
+  syncState.running = true;
+  syncState.lastError = null;
+  updateSyncUi();
+  try {
+    var session = await ensureFreshToken();
+    var userId = session.user.id;
+    var famRows = await rest('/rest/v1/families?select=*');
+    var aidRows = await rest('/rest/v1/aids?select=*');
+    if (!Array.isArray(famRows)) famRows = [];
+    if (!Array.isArray(aidRows)) aidRows = [];
+    var changed = mergeRemote(famRows, aidRows, userId);
+    if (changed) saveData();
+    await pushLocal(userId, famRows, aidRows);
+    state.data.lastSyncAt = Date.now();
+    syncState.lastError = null;
+    syncState.online = true;
+    saveData();
+    if (changed) refreshAfterSync();
+  } catch (e) {
+    if (e && e.code === 'NO_SESSION') {
+      authSession = null; clearStoredSession();
+      syncState.running = false;
+      updateSyncUi();
+      render();
+      return { error: 'NO_SESSION' };
+    }
+    syncState.lastError = e || new Error('sync error');
+    if (!(e && e.network) && navigator.onLine === false) syncState.online = false;
+  } finally {
+    syncState.running = false;
+    updateSyncUi();
+    if (syncState.again) { syncState.again = false; setTimeout(function () { syncNow(); }, 120); }
+  }
+  return { ok: !syncState.lastError };
+}
+function queueSync() {
+  if (!hasSbConfig() || !isLoggedIn()) return;
+  if (navigator.onLine === false) { syncState.online = false; updateSyncUi(); return; }
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(function () { syncTimer = null; syncNow(); }, 500);
+}
+
+/* ---------- واجهة حالة المزامنة ---------- */
+function formatLastSync(ms) {
+  if (!ms) return 'لسه ما حصلتش';
+  try { return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(ms)); }
+  catch (e) { return new Date(ms).toLocaleString(); }
+}
+function syncStatusText() {
+  if (navigator.onLine === false || syncState.online === false) return 'أوفلاين — التعديلات محفوظة وهتتزامن أول ما النت يرجع';
+  if (syncState.running) return 'جاري المزامنة…';
+  if (syncState.lastError) return 'تعذّرت المزامنة — جرّب «مزامنة الآن»';
+  if (state.data.lastSyncAt) return 'كل البيانات متزامنة';
+  return 'جاهز للمزامنة';
+}
+function updateSyncUi() {
+  var dot = document.getElementById('syncDot');
+  var online = navigator.onLine !== false;
+  var cls = 'ok';
+  if (!online) cls = 'offline';
+  else if (syncState.running) cls = 'syncing';
+  else if (syncState.lastError) cls = 'error';
+  if (dot) dot.className = 'sync-dot ' + cls;
+  if (navigator.onLine !== false && !syncState.lastError) syncState.online = true;
+  updateAccountSheet();
+}
+function updateAccountSheet() {
+  var overlay = document.getElementById('accountOverlay');
+  if (!overlay || overlay.hidden) return;
+  var emailEl = document.getElementById('accEmail');
+  var statusEl = document.getElementById('accStatus');
+  var lastEl = document.getElementById('accLast');
+  var errEl = document.getElementById('accError');
+  var btn = document.getElementById('accSyncBtn');
+  if (emailEl) emailEl.textContent = (authSession && authSession.user && authSession.user.email) || '—';
+  if (statusEl) statusEl.textContent = syncStatusText();
+  if (lastEl) lastEl.textContent = formatLastSync(state.data.lastSyncAt);
+  if (btn) { btn.disabled = syncState.running || navigator.onLine === false; btn.textContent = syncState.running ? 'جاري المزامنة…' : 'مزامنة الآن'; }
+  if (errEl) {
+    var msg = '';
+    if (syncState.lastError) {
+      if (syncState.lastError.network || navigator.onLine === false) msg = 'مفيش اتصال بالإنترنت حاليًا. التعديلات محفوظة على الجهاز وهتتزامن تلقائيًا أول ما النت يرجع.';
+      else msg = 'حصل خطأ أثناء المزامنة مع السيرفر. جرّب تاني، ولو استمر اتأكد إن جداول قاعدة البيانات اتعملت.';
+    }
+    errEl.textContent = msg;
+    errEl.classList.toggle('show', !!msg);
+  }
+}
+function openAccountSheet() {
+  var overlay = document.getElementById('accountOverlay');
+  if (!overlay) return;
+  overlay.hidden = false;
+  updateAccountSheet();
+}
+function closeAccountSheet() {
+  var overlay = document.getElementById('accountOverlay');
+  if (overlay) overlay.hidden = true;
+}
+
+/* ---------- شاشة تسجيل الدخول ---------- */
+function loginErrorAr(e) {
+  if (!e) return 'حصل خطأ غير متوقع، جرّب تاني.';
+  if (e.network || e.name === 'TypeError') return 'مقدرناش نوصل بالسيرفر. اتأكد من اتصال الإنترنت وجرّب تاني.';
+  var msg = String(e.message || '').toLowerCase();
+  if (msg.indexOf('invalid login credentials') !== -1) return 'الإيميل أو كلمة السر غلط.';
+  if (msg.indexOf('email not confirmed') !== -1) return 'الإيميل لسه مش متفعل. فعّله من لوحة Supabase.';
+  if (e.status === 429 || msg.indexOf('rate') !== -1) return 'محاولات كتير، استنى شوية وجرّب تاني.';
+  if (msg.indexOf('network') !== -1 || msg.indexOf('failed to fetch') !== -1) return 'مقدرناش نوصل بالسيرفر. اتأكد من اتصال الإنترنت.';
+  return 'مقدرناش نسجّل الدخول. تأكد من البيانات وجرّب تاني.';
+}
+function renderLogin() {
+  headerTitle.textContent = 'دخول';
+  var mark = '<svg class="login-mark" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<rect width="120" height="120" rx="28" fill="#065a8a"/>' +
+    '<circle cx="36" cy="60" r="11" fill="#38bdf8"/><path d="M16 96c0-12 9-21 20-21s20 9 20 21z" fill="#38bdf8"/>' +
+    '<circle cx="84" cy="60" r="11" fill="#38bdf8"/><path d="M64 96c0-12 9-21 20-21s20 9 20 21z" fill="#38bdf8"/>' +
+    '<circle cx="60" cy="48" r="14" fill="#eaf6ff"/><path d="M34 98c0-15 12-27 26-27s26 12 26 27z" fill="#eaf6ff"/>' +
+    '<path d="M60 36c-3-5-8-7-12-4-4 3-4 9 0 13l12 11 12-11c4-4 4-10 0-13-4-3-9-1-12 4z" fill="#ff6b5e"/></svg>';
+  appEl.innerHTML =
+    '<div class="login-wrap">' +
+      '<div class="login-brand">' + mark + '<h1>الغنيمي</h1></div>' +
+      '<form id="loginForm" class="login-card" novalidate>' +
+        '<h2 class="login-title">تسجيل دخول المسؤول</h2>' +
+        '<p class="login-sub">ادخل ببيانات حسابك عشان بيانات الأسر والمساعدات تتزامن وتفضل محفوظة في مكان آمن.</p>' +
+        '<div class="field">' +
+          '<label for="loginEmail">الإيميل</label>' +
+          '<input class="input" id="loginEmail" type="email" autocomplete="username" inputmode="email" dir="ltr" placeholder="name@example.com">' +
+          '<p class="error" id="errLoginEmail">اكتب إيميل صحيح.</p>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="loginPass">كلمة السر</label>' +
+          '<input class="input" id="loginPass" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••">' +
+          '<p class="error" id="errLoginPass">اكتب كلمة السر.</p>' +
+        '</div>' +
+        '<p class="error" id="errLoginGeneral"></p>' +
+        '<button type="submit" class="btn btn-block" id="loginBtn">دخول</button>' +
+        '<p class="hint login-hint">البيانات محفوظة على جهازك وتتزامن تلقائيًا مع قاعدة بيانات محمية بحسابك، وتقدر تستخدم التطبيق من غير نت.</p>' +
+      '</form>' +
+    '</div>';
+
+  var emailEl = document.getElementById('loginEmail');
+  document.getElementById('loginForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var email = emailEl.value.trim();
+    var passEl = document.getElementById('loginPass');
+    var pass = passEl.value;
+    var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    var passOk = pass.length > 0;
+    showFieldError('loginEmail', 'errLoginEmail', !emailOk);
+    showFieldError('loginPass', 'errLoginPass', !passOk);
+    var gen = document.getElementById('errLoginGeneral');
+    gen.classList.remove('show');
+    if (!emailOk || !passOk) { (emailOk ? passEl : emailEl).focus(); return; }
+    var btn = document.getElementById('loginBtn');
+    btn.disabled = true; btn.textContent = 'بندخل…';
+    try {
+      await signIn(email, pass);
+      await handleLoginSuccess();
+    } catch (err) {
+      gen.textContent = loginErrorAr(err);
+      gen.classList.add('show');
+      var b2 = document.getElementById('loginBtn');
+      if (b2) { b2.disabled = false; b2.textContent = 'دخول'; }
+    }
+  });
+}
+async function handleLoginSuccess() {
+  stripDemoData();
+  saveData();
+  state.view = 'families'; state.tab = 'families'; state.selectedFamilyId = null;
+  state.editingFamilyId = null; state.editingAidId = null; state.aidFormFamilyId = null;
+  state.searchQuery = ''; state.aidFilter = 'all';
+  render();
+  await syncNow({ manual: true });
+}
+
+/* ---------- ربط أحداث المزامنة والحساب ---------- */
+(function wireSyncEvents() {
+  var accountBtnEl = document.getElementById('accountBtn');
+  if (accountBtnEl) accountBtnEl.addEventListener('click', openAccountSheet);
+  var closeBtn = document.getElementById('accCloseBtn');
+  if (closeBtn) closeBtn.addEventListener('click', closeAccountSheet);
+  var overlay = document.getElementById('accountOverlay');
+  if (overlay) overlay.addEventListener('click', function (e) { if (e.target === overlay) closeAccountSheet(); });
+  var syncBtn = document.getElementById('accSyncBtn');
+  if (syncBtn) syncBtn.addEventListener('click', async function () {
+    if (syncState.running) return;
+    if (navigator.onLine === false) { updateAccountSheet(); return; }
+    await syncNow({ manual: true });
+  });
+  var logoutBtn = document.getElementById('accLogoutBtn');
+  if (logoutBtn) logoutBtn.addEventListener('click', function () {
+    showConfirm('تسجيل الخروج؟', 'البيانات المحفوظة على الجهاز هتفضل موجودة، وهتقدر تدخل تاني في أي وقت.', 'خروج')
+      .then(async function (confirmed) {
+        if (!confirmed) return;
+        closeAccountSheet();
+        await signOut();
+        state.view = 'families'; state.tab = 'families'; state.selectedFamilyId = null;
+        state.editingFamilyId = null; state.editingAidId = null; state.aidFormFamilyId = null;
+        render();
+      });
+  });
+  window.addEventListener('online', function () {
+    syncState.online = true; syncState.lastError = null;
+    updateSyncUi();
+    if (isLoggedIn()) syncNow();
+  });
+  window.addEventListener('offline', function () {
+    syncState.online = false;
+    updateSyncUi();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && isLoggedIn() && navigator.onLine !== false && !syncState.running) syncNow();
+  });
+  setInterval(function () {
+    if (!document.hidden && isLoggedIn() && navigator.onLine !== false && !syncState.running) syncNow();
+  }, 60000);
+})();
+
 /* ---------- البداية ---------- */
 render();
+if (isLoggedIn()) queueSync();
