@@ -1504,6 +1504,38 @@ function closeAccountSheet() {
 }
 
 /* ---------- شاشة تسجيل الدخول ---------- */
+/* ---------- الدخول برقم التليفون (بدون SMS) ---------- */
+var LAST_LOGIN_KEY = 'elghonemy-last-login-v1';
+var PHONE_LOGIN_DOMAIN = 'phone.elghonemy.app';
+function normalizeLoginPhone(raw) {
+  var s = String(raw || '').trim();
+  s = s.replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+       .replace(/[۰-۹]/g, function (d) { return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); })
+       .replace(/[\s\-().]/g, '');
+  if (s.charAt(0) === '+') s = s.slice(1);
+  if (/^0020/.test(s)) s = '0' + s.slice(4);
+  else if (/^20/.test(s) && s.length >= 12) s = '0' + s.slice(2);
+  return s;
+}
+function phoneLoginEmail(phone) {
+  var digits = normalizeLoginPhone(phone);
+  if (!/^01\d{9}$/.test(digits)) return null;
+  return digits + '@' + PHONE_LOGIN_DOMAIN;
+}
+/* يحوّل اللي المستخدم كتبه (رقم تليفون أو إيميل) لإيميل الدخول الفعلي */
+function identifierToEmail(input) {
+  var v = String(input || '').trim();
+  if (!v) return null;
+  if (v.indexOf('@') !== -1) return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v.toLowerCase() : null;
+  return phoneLoginEmail(v);
+}
+function loadLastLogin() {
+  try { return localStorage.getItem(LAST_LOGIN_KEY) || ''; } catch (e) { return ''; }
+}
+function saveLastLogin(v) {
+  try { localStorage.setItem(LAST_LOGIN_KEY, String(v || '')); } catch (e) {}
+}
+
 function loginErrorAr(e) {
   if (!e) return 'حصل خطأ غير متوقع، جرّب تاني.';
   if (e.network || e.name === 'TypeError') return 'مقدرناش نوصل بالسيرفر. اتأكد من اتصال الإنترنت وجرّب تاني.';
@@ -1527,11 +1559,11 @@ function renderLogin() {
       '<div class="login-brand">' + mark + '<h1>الغنيمي</h1></div>' +
       '<form id="loginForm" class="login-card" novalidate>' +
         '<h2 class="login-title">تسجيل دخول المسؤول</h2>' +
-        '<p class="login-sub">ادخل ببيانات حسابك عشان بيانات الأسر والمساعدات تتزامن وتفضل محفوظة في مكان آمن.</p>' +
+        '<p class="login-sub">ادخل برقم تليفونك وكلمة السر عشان بيانات الأسر والمساعدات تتزامن وتفضل محفوظة في مكان آمن.</p>' +
         '<div class="field">' +
-          '<label for="loginEmail">الإيميل</label>' +
-          '<input class="input" id="loginEmail" type="email" autocomplete="username" inputmode="email" dir="ltr" placeholder="name@example.com">' +
-          '<p class="error" id="errLoginEmail">اكتب إيميل صحيح.</p>' +
+          '<label for="loginEmail">رقم التليفون أو الإيميل</label>' +
+          '<input class="input" id="loginEmail" type="text" autocomplete="username" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" value="' + esc(loadLastLogin()) + '">' +
+          '<p class="error" id="errLoginEmail">اكتب رقم تليفون صحيح (11 رقم يبدأ بـ01) أو إيميل صحيح.</p>' +
         '</div>' +
         '<div class="field">' +
           '<label for="loginPass">كلمة السر</label>' +
@@ -1540,17 +1572,18 @@ function renderLogin() {
         '</div>' +
         '<p class="error" id="errLoginGeneral"></p>' +
         '<button type="submit" class="btn btn-block" id="loginBtn">دخول</button>' +
-        '<p class="hint login-hint">البيانات محفوظة على جهازك وتتزامن تلقائيًا مع قاعدة بيانات محمية بحسابك، وتقدر تستخدم التطبيق من غير نت.</p>' +
+        '<p class="hint login-hint">هتفضل داخل على طول على الجهاز ده لحد ما تعمل تسجيل خروج. البيانات محفوظة على جهازك وتتزامن تلقائيًا مع قاعدة بيانات محمية بحسابك، وتقدر تستخدم التطبيق من غير نت.</p>' +
       '</form>' +
     '</div>';
 
   var emailEl = document.getElementById('loginEmail');
   document.getElementById('loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    var email = emailEl.value.trim();
+    var typed = emailEl.value.trim();
     var passEl = document.getElementById('loginPass');
     var pass = passEl.value;
-    var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    var loginEmail = identifierToEmail(typed);
+    var emailOk = !!loginEmail;
     var passOk = pass.length > 0;
     showFieldError('loginEmail', 'errLoginEmail', !emailOk);
     showFieldError('loginPass', 'errLoginPass', !passOk);
@@ -1560,7 +1593,9 @@ function renderLogin() {
     var btn = document.getElementById('loginBtn');
     btn.disabled = true; btn.textContent = 'بندخل…';
     try {
-      await signIn(email, pass);
+      await signIn(loginEmail, pass);
+      // نفتكر آخر بيانات دخول (الرقم كما كتبه المستخدم أو الإيميل)
+      saveLastLogin(typed.indexOf('@') !== -1 ? loginEmail : normalizeLoginPhone(typed));
       await handleLoginSuccess();
     } catch (err) {
       gen.textContent = loginErrorAr(err);
