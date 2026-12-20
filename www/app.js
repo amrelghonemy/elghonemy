@@ -205,6 +205,10 @@ function render() {
   destroyMaps();
   var isSub = ['familyDetail', 'familyForm', 'aidForm'].indexOf(state.view) !== -1;
   backBtn.hidden = !isSub;
+  // الشاشات الرئيسية: لوجو أفقي (G09) — الشاشات الفرعية: عنوان + علامة
+  document.getElementById('brandLockup').hidden = isSub;
+  document.getElementById('headerText').hidden = !isSub;
+  document.getElementById('headerMark').hidden = !isSub;
 
   document.getElementById('navFamilies').classList.toggle('active', state.tab === 'families');
   document.getElementById('navAids').classList.toggle('active', state.tab === 'aids');
